@@ -19,7 +19,7 @@ charset = utf-8
 [*.java]
 # Java行业惯例是4空格缩进
 indent_size = 4
-# 最大行宽：阿里规范建议80，但现代IDE和宽屏常用120或140。这里设为120，你可以根据团队习惯改为80或140
+# 最大行宽
 max_line_length = 120
 # 禁止混合Tab和空格
 indent_size = 4
