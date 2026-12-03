@@ -55,8 +55,8 @@
     </tr>
     <tr>
       <td style="text-align: left;">JDK</td>
-      <td style="text-align: left;">JDK 1.8.0_432</td>
-      <td style="text-align: left;"><a href="https://oraclelinux.pkgs.org/8/ol8-appstream-x86_64/java-1.8.0-openjdk-1.8.0.432.b06-2.0.1.el8.x86_64.rpm.html">Link</a></td>
+      <td style="text-align: left;">毕昇 JDK 8u432（Linux AArch64）</td>
+      <td style="text-align: left;"><a href="https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz">下载毕昇 JDK 8u432</a></td>
     </tr>
     <tr>
       <td style="text-align: left;">Maven</td>
@@ -112,25 +112,25 @@
 
 安装并配置毕昇JDK，为运行Flink集群提供运行时环境。  
 
-1. 进入物理机的`/usr/local`目录并下载bisheng-jdk-8u342-linux-aarch64.tar.gz。
+1. 进入物理机的 `/usr/local` 目录并下载 `bisheng-jdk-8u432-linux-aarch64.tar.gz`。
       
     ```bash
     cd /usr/local
-    wget --no-check-certificate https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u342-linux-aarch64.tar.gz
+    wget https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz
     ```
       
-2. 进入`/usr/local`目录并解压bisheng-jdk-8u342-linux-aarch64.tar.gz，且将解压后的JDK目录的所属用户、所属用户组变更为`root`。
+2. 在 `/usr/local` 解压安装包，并将 JDK 目录的所有者和所属组设为 `root`。
       
     ```bash
-    tar -zxvf bisheng-jdk-8u342-linux-aarch64.tar.gz
-    chown -R root /usr/local/bisheng-jdk1.8.0_342
-    chgrp -R root /usr/local/bisheng-jdk1.8.0_342
+    tar -zxvf bisheng-jdk-8u432-linux-aarch64.tar.gz
+    chown -R root /usr/local/bisheng-jdk1.8.0_432
+    chgrp -R root /usr/local/bisheng-jdk1.8.0_432
     ```
         
 3. 配置环境变量，在“/etc/profile”文件中添加如下信息。
 
     ```shell
-    export JAVA_HOME=/usr/local/bisheng-jdk1.8.0_342
+    export JAVA_HOME=/usr/local/bisheng-jdk1.8.0_432
     export JRE_HOME=$JAVA_HOME/jre
     export CLASSPATH=.:$JAVA_HOME/lib:$JRE_HOME/lib
     export PATH=$JAVA_HOME/bin:$PATH
@@ -287,21 +287,21 @@
     LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$JAVA_HOME/lib:$JAVA_HOME/jre/lib/aarch64:$JAVA_HOME/jre/lib/aarch64/server:/usr/local/lib
     ```
 
-3. 登录安装节点，将BoostKit-omniruntime-omnistatestore-1.3.0.zip解压到$FLINK_HOME/lib目录下，将librocksdb.so.6拷贝到/usr/local/lib目录，将flink-alg-falcon.jar保留至当前目录中。
+3. 登录安装节点，从 ZIP 包所在目录将软件包解压到 `$FLINK_HOME/lib`。将 `librocksdb.so.6` 移到 `/usr/local/lib`，并将 `flink-alg-falcon.jar` 保留在 `$FLINK_HOME/lib`。
 
     ```shell
-    unzip BoostKit-omniruntime-omnistatestore-1.3.0.zip
-    mv librocksdb.so.6 /usr/local/lib
-    rm -rf BoostKit-omniruntime-omnistatestore-1.3.0.zip
+    unzip BoostKit-omniruntime-omnistatestore-1.3.0.zip -d "$FLINK_HOME/lib" &&
+        mv "$FLINK_HOME/lib/librocksdb.so.6" /usr/local/lib/ &&
+        rm -f BoostKit-omniruntime-omnistatestore-1.3.0.zip
     ```
 
 ## 卸载OmniStateStore
 
-使用完成OmniStateStore后，如果需要卸载OmniStateStore，请进入“$FLINK_HOME/lib”目录卸载相关软件包。
+要卸载 OmniStateStore，请删除安装的 JAR 和本地库。
 
 ```shell
-rm -rf /usr/local/lib/librocksdb.so.6
-rm -rf flink-alg-falcon.jar
+rm -f "$FLINK_HOME/lib/flink-alg-falcon.jar"
+rm -f /usr/local/lib/librocksdb.so.6
 ```
 
 ## 修订记录
