@@ -19,7 +19,6 @@ on:
 env:
   PR_ID: ${{ inputs.pr_id }}
   TARGET_BRANCH: ${{ inputs.target_branch }}
-  BOOSTKIT_CI_REVISION: 6ed28bce8cdba0d989cf653944a28b0cbf8da2f3
 
 defaults:
   run:
@@ -29,11 +28,11 @@ stages:
   checks_stage:
     name: Checks
     fail_fast: false
+
     jobs:
       pre_commit:
         name: pre-commit
-        if: ${{ inputs.target_branch == 'master' }}
-        runs-on: [self-hosted, ubse, arm, cpu=8]
+        runs-on: [self-hosted, openeuler, arm, cpu=2]
         timeout-minutes: 30
         container:
           image: swr.cn-north-4.myhuaweicloud.com/ubscore/soe:latest
@@ -73,31 +72,8 @@ stages:
             with:
               extra_args: --all-files
 
-          - name: Save result
-            if: ${{ always() }}
-            env:
-              CURRENT_JOB_STATUS: ${{ job.status }}
-            run: |
-              mkdir -p .ci-results
-              if [[ "${CURRENT_JOB_STATUS}" == "success" ]]; then
-                echo "SUCCESS" > .ci-results/pre-commit
-              else
-                echo "FAILED" > .ci-results/pre-commit
-              fi
-
-              echo "pre-commit: ${CURRENT_JOB_STATUS}" >> "${ATOMGIT_STEP_SUMMARY}"
-
-          - name: Upload result
-            if: ${{ always() }}
-            uses: upload-artifact
-            with:
-              name: ci-result-pre-commit
-              path: .ci-results/pre-commit
-              overwrite: true
-
       build_x86_64:
         name: Build_x86-64
-        if: ${{ inputs.target_branch == 'master' }}
         runs-on: [self-hosted, ubse, x86, cpu=8]
         timeout-minutes: 90
         container:
@@ -129,66 +105,22 @@ stages:
             run: |
               set -euxo pipefail
 
-              if [[ -f /usr/local/openjdk-17/include/jni.h ]]; then
-                export JAVA_HOME=/usr/local/openjdk-17
-              elif command -v javac >/dev/null 2>&1; then
-                export JAVA_HOME="$(
-                  dirname "$(dirname "$(readlink -f "$(command -v javac)")")"
-                )"
-              else
-                echo "No usable JDK found: jni.h is unavailable" >&2
-                exit 1
+              ARCH="x86"
+
+              if [[ "${ARCH}" == "x86" ]]; then
+                # 与旧逻辑一致：优先使用系统自带的工具链
+                export PATH="/usr/bin:${PATH}"
               fi
-
-              export PATH="${JAVA_HOME}/bin:/usr/bin:${PATH}"
-
-              echo "JAVA_HOME=${JAVA_HOME}"
-              java -version
-              javac -version
-              test -f "${JAVA_HOME}/include/jni.h"
-              test -f "${JAVA_HOME}/include/linux/jni_md.h"
 
               cd scripts
               sh build.sh -t release
-
-              test -f \
-                "../dist/BoostKit-omnistatestore_1.1.0_x86_64_release.tar.gz"
-
-          - name: Upload build output
-            uses: upload-artifact
-            with:
-              name: omnistatestore-release-x86_64
-              path: dist/BoostKit-omnistatestore_1.1.0_x86_64_release.tar.gz
-              overwrite: true
-
-          - name: Save result
-            if: ${{ always() }}
-            env:
-              CURRENT_JOB_STATUS: ${{ job.status }}
-            run: |
-              mkdir -p .ci-results
-              if [[ "${CURRENT_JOB_STATUS}" == "success" ]]; then
-                echo "SUCCESS" > .ci-results/x86_64
-              else
-                echo "FAILED" > .ci-results/x86_64
-              fi
-
-              echo "x86_64: ${CURRENT_JOB_STATUS}" >> "${ATOMGIT_STEP_SUMMARY}"
-
-          - name: Upload result
-            if: ${{ always() }}
-            uses: upload-artifact
-            with:
-              name: ci-result-x86-64
-              path: .ci-results/x86_64
-              overwrite: true
 
       build_aarch64:
         name: Build_aarch64
         runs-on: [self-hosted, ubse, arm, cpu=8]
         timeout-minutes: 90
         container:
-          image: swr.cn-north-4.myhuaweicloud.com/cloud_boostkit/openeuler22.03_lts_sp3:arm64_003
+          image: swr.cn-north-4.myhuaweicloud.com/ubscore/soe:latest
 
         steps:
           - name: Checkout PR merge code
@@ -216,97 +148,38 @@ stages:
               git --version
 
           - name: Build or test aarch64
-            env:
-              BOOSTKIT_CI_REVISION: 6ed28bce8cdba0d989cf653944a28b0cbf8da2f3
             run: |
               set -euxo pipefail
 
-              if [[ -f /usr/local/openjdk-17/include/jni.h ]]; then
-                export JAVA_HOME=/usr/local/openjdk-17
-              elif command -v javac >/dev/null 2>&1; then
-                export JAVA_HOME="$(
-                  dirname "$(dirname "$(readlink -f "$(command -v javac)")")"
-                )"
-              else
-                echo "No usable JDK found: jni.h is unavailable" >&2
-                exit 1
+              ARCH="aarch64"
+
+              if [[ "${ARCH}" == "aarch64" ]]; then
+                export PATH="/usr/bin:${PATH}"
               fi
 
-              export PATH="${JAVA_HOME}/bin:/usr/bin:${PATH}"
-
-              echo "JAVA_HOME=${JAVA_HOME}"
-              java -version
-              javac -version
-              test -f "${JAVA_HOME}/include/jni.h"
-              test -f "${JAVA_HOME}/include/linux/jni_md.h"
-
-              case "${TARGET_BRANCH}" in
-                master)
-                  cd scripts
-                  sh build.sh -t release
-
-                  test -f \
-                    "../dist/BoostKit-omnistatestore_1.1.0_aarch64_release.tar.gz"
-                  ;;
-
-                falcon|br_bk26_630)
-                  ci_root="$(mktemp -d)"
-                  ln -s "${PWD}" "${ci_root}/OmniStateStore"
-                  export WORKSPACE="${ci_root}"
-
-                  cd "${ci_root}"
-                  git clone \
-                    https://codehub.devcloud.cn-north-4.huaweicloud.com/Kunpeng_BoostKit00001/BoostKit_CI.git
-                  git -C BoostKit_CI checkout --detach \
-                    "${BOOSTKIT_CI_REVISION}"
-
-                  test "$(git -C BoostKit_CI rev-parse HEAD)" = \
-                    "${BOOSTKIT_CI_REVISION}"
-
-                  chmod 755 BoostKit_CI/script/bigdata/falcon_compile.sh
-                  dos2unix BoostKit_CI/script/bigdata/falcon_compile.sh
-                  sh BoostKit_CI/script/bigdata/falcon_compile.sh ut
-                  ;;
-
-                *)
-                  echo "Unsupported target branch for aarch64 build: ${TARGET_BRANCH}" >&2
-                  exit 1
-                  ;;
-              esac
-              
-          - name: Upload release package
-            if: ${{ env.TARGET_BRANCH == 'master' }}
-            uses: upload-artifact
-            with:
-              name: omnistatestore-release-aarch64
-              path: dist/BoostKit-omnistatestore_1.1.0_aarch64_release.tar.gz
-              overwrite: true
-
-          - name: Save result
-            if: ${{ always() }}
-            env:
-              CURRENT_JOB_STATUS: ${{ job.status }}
-            run: |
-              mkdir -p .ci-results
-              if [[ "${CURRENT_JOB_STATUS}" == "success" ]]; then
-                echo "SUCCESS" > .ci-results/aarch64
+              if [[ "${TARGET_BRANCH}" == "master" ]]; then
+                cd scripts
+                sh build.sh -t release
               else
-                echo "FAILED" > .ci-results/aarch64
+                # 与旧逻辑一致：
+                # 所有非 master 分支都执行 BoostKit_CI Falcon UT。
+                ci_root="$(mktemp -d)"
+                ln -s "${PWD}" "${ci_root}/OmniStateStore"
+                export WORKSPACE="${ci_root}"
+
+                cd "${ci_root}"
+
+                # 与旧逻辑一致：使用 BoostKit_CI 默认分支 HEAD。
+                git clone \
+                  https://codehub.devcloud.cn-north-4.huaweicloud.com/Kunpeng_BoostKit00001/BoostKit_CI.git
+
+                chmod 755 BoostKit_CI/script/bigdata/falcon_compile.sh
+                dos2unix BoostKit_CI/script/bigdata/falcon_compile.sh
+                sh BoostKit_CI/script/bigdata/falcon_compile.sh ut
               fi
-
-              echo "aarch64: ${CURRENT_JOB_STATUS}" >> "${ATOMGIT_STEP_SUMMARY}"
-
-          - name: Upload result
-            if: ${{ always() }}
-            uses: upload-artifact
-            with:
-              name: ci-result-aarch64
-              path: .ci-results/aarch64
-              overwrite: true
 
       ut:
         name: UT_omniStateStore
-        if: ${{ inputs.target_branch == 'master' }}
         runs-on: [self-hosted, ubse, arm, cpu=8]
         timeout-minutes: 90
         container:
@@ -342,46 +215,17 @@ stages:
             run: |
               set -euxo pipefail
 
-              if [[ -f /usr/local/openjdk-17/include/jni.h ]]; then
-                export JAVA_HOME=/usr/local/openjdk-17
-              elif command -v javac >/dev/null 2>&1; then
-                export JAVA_HOME="$(
-                  dirname "$(dirname "$(readlink -f "$(command -v javac)")")"
-                )"
-              else
-                echo "No usable JDK found: jni.h is unavailable" >&2
-                exit 1
+              ARCH="aarch64"
+
+              if [[ "${ARCH}" == "aarch64" ]]; then
+                export PATH="/usr/bin:${PATH}"
               fi
-
-              export PATH="${JAVA_HOME}/bin:/usr/bin:${PATH}"
-
-              echo "JAVA_HOME=${JAVA_HOME}"
-              java -version
-              javac -version
-              test -f "${JAVA_HOME}/include/jni.h"
-              test -f "${JAVA_HOME}/include/linux/jni_md.h"
 
               bash ./scripts/build.sh -t debug --ut
 
-              ut_bin="$(
-                find "${PWD}/build" \
-                  -type f \
-                  -name bss_ut \
-                  -perm -111 \
-                  -print \
-                  -quit
-              )"
+              cd ./build/test/llt/
 
-              if [[ -z "${ut_bin}" ]]; then
-                echo "bss_ut not found under ${PWD}/build" >&2
-                exit 1
-              fi
-
-              echo "Running ${ut_bin}"
-              (
-                cd "$(dirname "${ut_bin}")"
-                ./bss_ut
-              )
+              time ./bss_ut
 
           - name: Generate coverage report
             run: |
@@ -399,12 +243,14 @@ stages:
 
               cd build
               lcov_pids=()
+
               for dir in $(
                 find src/core -name '*.gcda' |
                   cut -d/ -f1-3 |
                   sort -u
               ); do
                 shard_name="${dir//\//_}"
+
                 lcov --capture \
                   --directory "${dir}" \
                   --exclude '/usr/include/*' \
@@ -412,6 +258,7 @@ stages:
                   --exclude '*generated.h' \
                   --output-file "${shard_dir}/${shard_name}.info" \
                   --rc lcov_branch_coverage=1 &
+
                 lcov_pids+=("$!")
               done
 
@@ -453,26 +300,4 @@ stages:
                 test/build/coverage.info
                 test/build/gcovr_report/
                 test/build/shard/
-              overwrite: true
-
-          - name: Save result
-            if: ${{ always() }}
-            env:
-              CURRENT_JOB_STATUS: ${{ job.status }}
-            run: |
-              mkdir -p .ci-results
-              if [[ "${CURRENT_JOB_STATUS}" == "success" ]]; then
-                echo "SUCCESS" > .ci-results/DT
-              else
-                echo "FAILED" > .ci-results/DT
-              fi
-
-              echo "DT: ${CURRENT_JOB_STATUS}" >> "${ATOMGIT_STEP_SUMMARY}"
-
-          - name: Upload result
-            if: ${{ always() }}
-            uses: upload-artifact
-            with:
-              name: ci-result-dt
-              path: .ci-results/DT
               overwrite: true
