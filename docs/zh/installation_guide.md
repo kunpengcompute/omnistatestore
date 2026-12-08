@@ -68,8 +68,8 @@ OmniStateStore软件安装前需要将前置依赖的软件安装成功，建议
   </tr>
   <tr>
     <td>Java</td>
-    <td>JDK 1.8.0_432</td>
-    <td><a href="https://www.oracle.com/apac/java/technologies/downloads/#java8">获取链接</a></td>
+    <td>毕昇 JDK 8u432（Linux AArch64）</td>
+    <td><a href="https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz">下载毕昇 JDK 8u432</a>、<a href="https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz.sha256">SHA-256 校验文件</a></td>
   </tr>
   <tr>
     <td>Flink</td>
@@ -78,6 +78,12 @@ OmniStateStore软件安装前需要将前置依赖的软件安装成功，建议
   </tr>
 </tbody>
 </table>
+
+解压 JDK 前，将安装包和校验文件保存到同一目录，并在该目录执行校验。
+
+```bash
+sha256sum -c bisheng-jdk-8u432-linux-aarch64.tar.gz.sha256
+```
 
 **获取软件包**
 
@@ -104,7 +110,7 @@ OmniStateStore软件安装前需要将前置依赖的软件安装成功，建议
     <td>BoostKit-omniruntime-omnistatestore-1.1.0.zip</td>
     <td>开源</td>
     <td>OmniStateStore状态优化软件安装包。</td>
-    <td><a href="https://atomgit.com/openeuler/OmniStateStore/releases">获取链接</a></td>
+    <td><a href="https://atomgit.com/openeuler/OmniStateStore/releases/download/tag_BeiMing_25.3.0.B030_002/BoostKit-omniruntime-omnistatestore-1.1.0.zip">下载 OmniStateStore 1.1.0</a></td>
   </tr>
 </tbody>
 </table>
@@ -115,10 +121,19 @@ OmniStateStore软件安装前需要将前置依赖的软件安装成功，建议
 
 1. 参见[表3 OmniStateStore状态优化软件获取列表](#OmniStateStore状态优化软件获取列表)获取软件包。
 
-2. 根据sha256进行软件包完整性检查。
-   例如包名为：BoostKit-omniruntime-omnistatestore-1.1.0：
-   linux执行命令：sha256sum BoostKit-omniruntime-omnistatestore-1.1.0
-   windows执行命令：certutil -hashfile BoostKit-omniruntime-omnistatestore-1.1.0 SHA256
+2. 使用对应操作系统的命令计算 ZIP 文件的 SHA-256，并与发布方确认的校验值比较。
+
+   - Linux
+
+      ```bash
+      sha256sum BoostKit-omniruntime-omnistatestore-1.1.0.zip
+      ```
+
+   - Windows
+
+      ```cmd
+      certutil -hashfile BoostKit-omniruntime-omnistatestore-1.1.0.zip SHA256
+      ```
 
 安装和使用OmniStateStore之前，请确保软硬件环境已经满足安装部署及应用程序正常运行的要求。
 
@@ -206,25 +221,26 @@ docker rmi swr.cn-north-4.myhuaweicloud.com/ubscore/omnistatestore:latest
 2. 登录安装节点，并上传软件包BoostKit-omniruntime-omnistatestore-1.1.0.zip至“$\{FLINK\_HOME\}/lib/“子目录下。
 3. 解压软件包。
 
-    ```cmd
-    unzip BoostKit-omniruntime-omnistatestore-1.1.0.zip
-    tar -zxvf BoostKit-omniruntime-omnistatestore-1.1.0.tar.gz
+    ```bash
+    unzip "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.zip" -d "$FLINK_HOME/lib" &&
+        tar -xzf "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.tar.gz" -C "$FLINK_HOME/lib"
     ```
 
 4. 将Flink版本对应的JAR包复制到“$\{FLINK\_HOME\}/lib/“目录。
 
     以1.16.3版本为例。
 
-    ```cmd
-    cp BoostKit-omnistatestore_1.1.0/java/jars/flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.3.jar ./
+    ```bash
+    cp "$FLINK_HOME/lib/BoostKit-omnistatestore_1.1.0/java/jars/flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.3.jar" \
+        "$FLINK_HOME/lib/"
     ```
 
 5. 为了不占用磁盘空间，请执行以下命令删除软件包。
 
-    ```cmd
-    rm -f BoostKit-omniruntime-omnistatestore-1.1.0.tar.gz
-    rm -f BoostKit-omniruntime-omnistatestore-1.1.0.zip
-    rm -rf BoostKit-omnistatestore_1.1.0/
+    ```bash
+    rm -f "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.tar.gz" \
+        "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.zip"
+    rm -rf "$FLINK_HOME/lib/BoostKit-omnistatestore_1.1.0/"
     ```
 
 ## 启动OmniStateStore
@@ -327,10 +343,10 @@ docker rmi swr.cn-north-4.myhuaweicloud.com/ubscore/omnistatestore:latest
 >当前步骤仅供需要卸载OmniStateStore时参考，不属于部署OmniStateStore的必要操作步骤。
 
 1. 在安装节点将配置的state.backend.ockdb.localdir路径删除。
-2. 将“\$\{FLINK\_HOME\}/lib/“目录下的flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-$\{flink._x.x.x_\}.jar删除。
+2. 删除 `$FLINK_HOME/lib` 下与 Flink 版本对应的 JAR 包。以 Flink 1.16.3 为例。
 
-    ```cmd
-    rm -f flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-x.x.x.jar
+    ```bash
+    rm -f "$FLINK_HOME/lib/flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.3.jar"
     ```
 
 3. 将flink-conf.yaml配置文件中的state.backend切换为其他状态后端。

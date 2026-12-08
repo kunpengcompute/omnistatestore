@@ -48,8 +48,14 @@ Before installing the OmniStateStore software, check that you have installed all
 |Software Name|Software Version|How to Obtain|
 |--|--|--|
 |OS|openEuler 22.03 LTS SP3|Link|
-|Java|JDK 1.8.0_432|Link|
+|Java|BiSheng JDK 8u432 (Linux AArch64)|[Download BiSheng JDK 8u432](https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz), [SHA-256 checksum](https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz.sha256)|
 |Flink|1.16.11.16.31.17.1|Link|
+
+Before extracting the JDK, save the archive and its checksum file in the same directory and run the following command in that directory.
+
+```bash
+sha256sum -c bisheng-jdk-8u432-linux-aarch64.tar.gz.sha256
+```
 
 **Obtaining the Software Package<a name="en-us_topic_0000002466592290_en-us_topic_0000001664980070_section3489574613"></a>**
 
@@ -57,56 +63,53 @@ Before installing the OmniStateStore software, check that you have installed all
 
 |Software Name|Package Name|Release Type|Description|Download URL|
 |--|--|--|--|--|
-|OmniStateStore package|omnistatestore_1.1.0_aarch64_release.tar.gz|Open source|OmniStateStore software installation package|Link|
+|OmniStateStore package|BoostKit-omniruntime-omnistatestore-1.1.0.zip|Open source|OmniStateStore software installation package|[Download OmniStateStore 1.1.0](https://atomgit.com/openeuler/OmniStateStore/releases/download/tag_BeiMing_25.3.0.B030_002/BoostKit-omniruntime-omnistatestore-1.1.0.zip)|
 
 **Verifying Software Package Integrity<a name="en-us_topic_0000002466592290_section15465143812508"></a>**
 
 To prevent a software package from being maliciously tampered with during transfer or storage, download also the corresponding digital signature file for integrity verification while obtaining the software package.
 
 1. Obtain the software package based on  [Table 3](#en-us_topic_0000002466592290_en-us_topic_0000001664980070__table677mcpsimp).
-2. Verify the integrity of the software package using SHA-256. For example, if the package name is **BoostKit-omniruntime-omnistatestore-1.1.0**, run the following command for your operating system:
+2. Calculate the ZIP file's SHA-256 checksum using the command for your operating system and compare it with the checksum confirmed by the publisher.
 
     - Linux:
 
         ```bash
-        sha256sum BoostKit-omniruntime-omnistatestore-1.1.0
+        sha256sum BoostKit-omniruntime-omnistatestore-1.1.0.zip
         ```
 
     - Windows:
 
         ```cmd
-        certutil -hashfile BoostKit-omniruntime-omnistatestore-1.1.0 SHA256
+        certutil -hashfile BoostKit-omniruntime-omnistatestore-1.1.0.zip SHA256
         ```
 
 Before installing and using OmniStateStore, ensure that the hardware and software environments meet the requirements for installation, deployment, and normal operation.
 
 ## Installing OmniStateStore<a name="EN-US_TOPIC_0000002518426732"></a>
 
-1. Obtain  **omnistatestore\_1.1.0\_aarch64\_release.tar.gz**  based on  [Table 3](#en-us_topic_0000002466592290_en-us_topic_0000001664980070__table677mcpsimp).
-2. Log in to the installation node and upload the  **BoostKit-omnistatestore\_1.1.0\_aarch64\_release.tar.gz**  software package to the  **$\{FLINK\_HOME\}/lib/**  subdirectory.
-3. Extract the software package.
+1. Download `BoostKit-omniruntime-omnistatestore-1.1.0.zip` from [Table 3](#en-us_topic_0000002466592290_en-us_topic_0000001664980070__table677mcpsimp).
+2. Upload the ZIP file to `$FLINK_HOME/lib` on the installation node.
+3. Extract the ZIP file and the `tar.gz` archive it contains.
 
     ```bash
-    tar -zxvf BoostKit-omnistatestore_1.1.0_aarch64_release.tar.gz
+    unzip "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.zip" -d "$FLINK_HOME/lib" &&
+        tar -xzf "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.tar.gz" -C "$FLINK_HOME/lib"
     ```
 
-    The software package contains only the OmniStateStore plugin JAR packages.
-
-    - flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.1.jar
-    - flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.3.jar
-    - flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.17.1.jar
-
-    Retain only the JAR package that matches the current Flink version and remove the other JAR packages. For example, retain Flink 1.16.3:
+4. Copy the JAR file that matches your Flink version from the extracted `BoostKit-omnistatestore_1.1.0/java/jars` directory to `$FLINK_HOME/lib`. The following example uses Flink 1.16.3.
 
     ```bash
-    rm -f flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.17.1.jar
-    rm -f flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.1.jar
+    cp "$FLINK_HOME/lib/BoostKit-omnistatestore_1.1.0/java/jars/flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.3.jar" \
+        "$FLINK_HOME/lib/"
     ```
 
-4. To release drive space, run the following command to delete the software package:
+5. After copying the JAR, delete both archives and the extracted directory.
 
     ```bash
-    rm -f BoostKit-omnistatestore_1.1.0_aarch64_release.tar.gz
+    rm -f "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.tar.gz" \
+        "$FLINK_HOME/lib/BoostKit-omniruntime-omnistatestore-1.1.0.zip"
+    rm -rf "$FLINK_HOME/lib/BoostKit-omnistatestore_1.1.0/"
     ```
 
 ## Starting OmniStateStore<a name="EN-US_TOPIC_0000002550026579"></a>
@@ -184,10 +187,10 @@ Replace the existing JAR package with the JAR package of the new version on the 
 > Perform the following steps only when you need to uninstall OmniStateStore.
 
 1. Delete the configured  **state.backend.ockdb.localdir**  path from the installation node.
-2. Delete the  **flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-$\{flink._x.x.x_\}.jar**  file from the  **$\{FLINK\_HOME\}/lib/**  directory.
+2. Delete the JAR file that matches your Flink version from `$FLINK_HOME/lib`. The following example uses Flink 1.16.3.
 
     ```bash
-    rm -f flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-x.x.x.jar
+    rm -f "$FLINK_HOME/lib/flink-boost-statebackend-1.1.0-SNAPSHOT-for-flink-1.16.3.jar"
     ```
 
 3. Set the  **state.backend**  configuration item in the  **flink-conf.yaml**  configuration file to another state backend.
