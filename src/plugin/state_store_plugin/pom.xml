@@ -102,6 +102,17 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>com.coveo</groupId>
+                <artifactId>fmt-maven-plugin</artifactId>
+                <configuration>
+                    <additionalSourceDirectories>
+                        <directory>${project.basedir}/flink-1.16.3</directory>
+                        <directory>${project.basedir}/flink-1.17.1</directory>
+                        <directory>${project.basedir}/flink-1.20.0</directory>
+                    </additionalSourceDirectories>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
                 <!-- 版本和配置继承自父 POM 的 pluginManagement -->

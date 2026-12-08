@@ -23,6 +23,7 @@
     <version>${revision}</version>
 
     <properties>
+        <revision>1.1.0-SNAPSHOT</revision>
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <encoding>UTF-8</encoding>
@@ -178,6 +179,25 @@
         <testSourceDirectory>test</testSourceDirectory>
 
         <plugins>
+            <plugin>
+                <!-- fmt 2.9.1 is the last release that supports running on JDK 8. -->
+                <groupId>com.coveo</groupId>
+                <artifactId>fmt-maven-plugin</artifactId>
+                <version>2.9.1</version>
+                <configuration>
+                    <style>aosp</style>
+                    <sourceDirectory>${project.basedir}/src</sourceDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>check-java-format</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- build-helper-maven-plugin 定义 -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
