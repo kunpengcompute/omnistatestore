@@ -55,8 +55,8 @@ Table 2 describes the OS and dependency software installation requirements.
     </tr>
     <tr>
       <td style="text-align: left;">JDK</td>
-      <td style="text-align: left;">JDK 1.8.0_432</td>
-      <td style="text-align: left;"><a href="https://oraclelinux.pkgs.org/8/ol8-appstream-x86_64/java-1.8.0-openjdk-1.8.0.432.b06-2.0.1.el8.x86_64.rpm.html">Link</a></td>
+      <td style="text-align: left;">BiSheng JDK 8u432 (Linux AArch64)</td>
+      <td style="text-align: left;"><a href="https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz">Download BiSheng JDK 8u432</a></td>
     </tr>
     <tr>
       <td style="text-align: left;">Maven</td>
@@ -112,25 +112,25 @@ Table 2 describes the OS and dependency software installation requirements.
 
 Install and configure the BiSheng JDK to provide a runtime environment for the Flink cluster.
 
-1. Go to the `/usr/local` path on the physical machine and download the `bisheng-jdk-8u342-linux-aarch64.tar.gz` file.
+1. On the physical machine, go to `/usr/local` and download `bisheng-jdk-8u432-linux-aarch64.tar.gz`.
 
     ```bash
     cd /usr/local
-    wget --no-check-certificate https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u342-linux-aarch64.tar.gz
+    wget https://mirror.iscas.ac.cn/kunpeng/archive/compiler/bisheng_jdk/bisheng-jdk-8u432-linux-aarch64.tar.gz
     ```
 
-2. Extract `bisheng-jdk-8u342-linux-aarch64.tar.gz` in the `/usr/local` path and change the owner and owner group of the extracted JDK directory to `root`.
+2. Extract the archive in `/usr/local` and set the JDK directory's owner and group to `root`.
 
     ```bash
-    tar -zxvf bisheng-jdk-8u342-linux-aarch64.tar.gz
-    chown -R root /usr/local/bisheng-jdk1.8.0_342
-    chgrp -R root /usr/local/bisheng-jdk1.8.0_342
+    tar -zxvf bisheng-jdk-8u432-linux-aarch64.tar.gz
+    chown -R root /usr/local/bisheng-jdk1.8.0_432
+    chgrp -R root /usr/local/bisheng-jdk1.8.0_432
     ```
 
 3. Add the following code to `/etc/profile` to configure environment variables:
 
     ```shell
-    export JAVA_HOME=/usr/local/bisheng-jdk1.8.0_342
+    export JAVA_HOME=/usr/local/bisheng-jdk1.8.0_432
     export JRE_HOME=$JAVA_HOME/jre
     export CLASSPATH=.:$JAVA_HOME/lib:$JRE_HOME/lib
     export PATH=$JAVA_HOME/bin:$PATH
@@ -287,19 +287,19 @@ Install Docker and deploy multiple containers to set up the Flink environment. I
     LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$JAVA_HOME/lib:$JAVA_HOME/jre/lib/aarch64:$JAVA_HOME/jre/lib/aarch64/server:/usr/local/lib
     ```
 
-3. Log in to the installation node, extract `BoostKit-omniruntime-omnistatestore-1.3.0.zip` to `$FLINK_HOME/lib`, copy `librocksdb.so.6` to `/usr/local/lib`, and save `flink-alg-falcon.jar` to the current directory.
+3. Log in to the installation node. From the directory containing the ZIP file, extract it to `$FLINK_HOME/lib`. Move `librocksdb.so.6` to `/usr/local/lib` and keep `flink-alg-falcon.jar` in `$FLINK_HOME/lib`.
 
     ```shell
-    unzip BoostKit-omniruntime-omnistatestore-1.3.0.zip
-    mv librocksdb.so.6 /usr/local/lib
-    rm -rf BoostKit-omniruntime-omnistatestore-1.3.0.zip
+    unzip BoostKit-omniruntime-omnistatestore-1.3.0.zip -d "$FLINK_HOME/lib" &&
+        mv "$FLINK_HOME/lib/librocksdb.so.6" /usr/local/lib/ &&
+        rm -f BoostKit-omniruntime-omnistatestore-1.3.0.zip
     ```
 
 ## Uninstalling OmniStateStore
 
-If you need to uninstall OmniStateStore, go to the `$FLINK_HOME/lib` directory to uninstall related software packages.
+To uninstall OmniStateStore, remove the installed JAR and native library.
 
     ```shell
-    rm -rf /usr/local/lib/librocksdb.so.6
-    rm -rf flink-alg-falcon.jar
+    rm -f "$FLINK_HOME/lib/flink-alg-falcon.jar"
+    rm -f /usr/local/lib/librocksdb.so.6
     ```
