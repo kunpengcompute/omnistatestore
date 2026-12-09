@@ -180,21 +180,45 @@
 
         <plugins>
             <plugin>
-                <!-- fmt 2.9.1 is the last release that supports running on JDK 8. -->
-                <groupId>com.coveo</groupId>
-                <artifactId>fmt-maven-plugin</artifactId>
-                <version>2.9.1</version>
-                <configuration>
-                    <style>aosp</style>
-                    <sourceDirectory>${project.basedir}/src</sourceDirectory>
-                </configuration>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.google.googlejavaformat</groupId>
+                        <artifactId>google-java-format</artifactId>
+                        <!-- Version 1.7 runs on JDK 8. -->
+                        <version>1.7</version>
+                    </dependency>
+                </dependencies>
                 <executions>
                     <execution>
                         <id>check-java-format</id>
                         <phase>verify</phase>
                         <goals>
-                            <goal>check</goal>
+                            <goal>run</goal>
                         </goals>
+                        <configuration>
+                            <target>
+                                <!-- Batch paths to stay within the Windows command-line limit. -->
+                                <apply executable="${java.home}/bin/java" dir="${project.basedir}"
+                                       relative="true" parallel="true" maxparallel="64"
+                                       skipemptyfilesets="true" failonerror="true">
+                                    <arg value="-classpath"/>
+                                    <arg pathref="maven.plugin.classpath"/>
+                                    <arg value="com.google.googlejavaformat.java.Main"/>
+                                    <arg value="--aosp"/>
+                                    <arg value="--dry-run"/>
+                                    <arg value="--set-exit-if-changed"/>
+                                    <srcfile/>
+                                    <fileset dir="${project.basedir}">
+                                        <include name="src/**/*.java"/>
+                                        <include name="test/**/*.java"/>
+                                        <include name="flink-*/**/*.java"/>
+                                    </fileset>
+                                </apply>
+                            </target>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
